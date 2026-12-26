@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2027 Calendar Greetings</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caladea:wght@400;700&family=Rye&display=swap">
+<style>
+:root{--dark:#1f3864;--bg:#eef2fa;--line:#8ea9db}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#1c2230;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45;transition:background .25s}
+header{background:var(--dark);color:#fff;text-align:center;padding:28px 16px 56px;transition:background .25s}
+h1{margin:0;font-size:clamp(1.5rem,6vw,2.1rem)}
+header p{margin:6px 0 0;opacity:.85}
+main{max-width:980px;margin:-32px auto 0;padding:0 14px 110px;display:grid;gap:16px}
+.card{background:#fff;border-radius:16px;box-shadow:0 6px 24px #0000001a;padding:18px}
+.step{display:flex;align-items:center;gap:10px;font-weight:600;margin:0 0 10px}
+.step b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--dark);color:#fff;font-size:.85rem}
+input{width:100%;padding:14px;font-size:1.1rem;border:2px solid #cfd6e4;border-radius:12px;outline:0}
+input:focus{border-color:var(--dark);box-shadow:0 0 0 3px var(--line)}
+.hint{margin:6px 0 20px;font-size:.85rem;color:#5b6475}
+#themes{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+#themes button{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:4px 0;font:inherit;font-size:.8rem;color:#1c2230;cursor:pointer}
+#themes i{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #cfd6e4}
+#themes button[aria-pressed=true]{font-weight:700}
+#themes button[aria-pressed=true] i{box-shadow:0 0 0 3px #1c2230}
+.preview{padding:10px}
+.preview h2{margin:0 0 8px;font-size:.85rem;font-weight:600;color:#5b6475;text-align:center}
+canvas{display:block;width:100%;height:auto;border:1px solid #e3e7ef;border-radius:8px}
+.actions{position:fixed;left:0;right:0;bottom:0;background:#fffffff2;box-shadow:0 -4px 16px #0000001a;padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:2}
+.btns{display:flex;gap:10px;max-width:460px;margin:auto}
+.btns button{flex:1;min-height:50px;font:600 1rem system-ui,sans-serif;border:2px solid var(--dark);border-radius:12px;cursor:pointer;background:var(--dark);color:#fff}
+.btns #p{background:#fff;color:var(--dark)}
+.btns button:disabled{opacity:.4;cursor:not-allowed}
+#msg{margin:0 0 6px;text-align:center;font-size:.85rem;color:#5b6475}
+button:focus-visible{outline:3px solid var(--line);outline-offset:2px}
+.privacy{text-align:center;font-size:.85rem;color:#5b6475;margin:0}
+@media(min-width:820px){
+ main{grid-template-columns:360px 1fr;align-items:start}
+ .privacy{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>Happy New Year 2027!</h1>
+<p>Get your personalised greeting calendar</p>
+</header>
+<main>
+<section class="card">
+<label class="step" for="n"><b>1</b>Enter your name</label>
+<input id="n" maxlength="60" autocomplete="name" placeholder="e.g. Sneha Patil">
+<p class="hint">Your name appears on the downloaded file.</p>
+<p class="step" id="cl"><b>2</b>Pick a colour</p>
+<div id="themes" role="group" aria-labelledby="cl"></div>
+</section>
+<section class="card preview">
+<h2>Preview</h2>
+<canvas id="c" width="1754" height="1754" role="img" aria-label="2027 calendar greeting preview"></canvas>
+</section>
+<p class="privacy">Your name is not sent or stored anywhere.</p>
+</main>
+<div class="actions">
+<p id="msg" aria-live="polite">Enter your name to download</p>
+<div class="btns"><button id="j" disabled>Download JPG</button><button id="p" disabled>Download PDF</button></div>
+</div>
+<script>
+// To change the message, edit the lines below
+const MESSAGE=["May the new year bring you joy, good health and great success!"];
+const FONT='Cambria,Caladea,Georgia,serif',HEAD='Algerian,Rye,Georgia,serif';
+const c=document.getElementById('c'),x=c.getContext('2d'),n=document.getElementById('n'),
+ j=document.getElementById('j'),p=document.getElementById('p');
+// रंगसंगती: [गडद, महिन्यांची पट्टी, तारखांचे खण, रेषा, page पार्श्वभूमी, नाव]
+const THEMES={
+ Blue:['#1f3864','#d9e2f3','#edf1fa','#8ea9db','#eef2fa'],
+ Green:['#1e5631','#d8ecdc','#eef7f0','#8fc29c','#eef6f0'],
+ Maroon:['#7a1f2b','#f4dcdc','#fbefef','#d99aa0','#faf0f0'],
+ Purple:['#4a2378','#e6dcf4','#f3eefa','#b39ddb','#f4f0fa'],
+ Orange:['#9a4a00','#fde5c8','#fef3e6','#e8b27a','#fdf4ea']};
+let th=THEMES.Blue;
+function box(X,Y,W,H,fill){x.fillStyle=fill;x.fillRect(X,Y,W,H);x.strokeStyle=th[3];x.lineWidth=2;x.strokeRect(X,Y,W,H)}
+function text(t,X,Y,size,color,bold,max,face){x.fillStyle=color;x.font=(bold&&!face?'bold ':'')+size+'px '+(face||FONT);x.textAlign='center';x.textBaseline='middle';x.fillText(t,X,Y,max)}
+// wide=true: आडव्या A4 PDF साठी
+function draw(out,wide){
+ const W=wide?2480:1754,C=W/2,S=(W-44)/1710;
+ if(c.width!==W)c.width=W;
+ const name=n.value.trim();
+ x.fillStyle='#fff';x.fillRect(0,0,W,1754);
+ if(out&&name)text('Dear '+name+',',C,70,60,'#c00000',true,1640);
+ text('Wishing you a very Happy New Year 2027!',C,170,86,th[0],true,1660);
+ MESSAGE.forEach((m,i)=>text(m,C,290+i*58,56,'#333',false,1640));
+ const L=22,T=400,DW=90*S,MW=180*S,H1=100,H2=150,RH=134;
+ box(L,T,DW*5,H1+H2,th[0]);text('DATE',L+DW*2.5,T+125,96,'#fff',true,DW*5-20,HEAD);
+ box(L+DW*5,T,MW*7,H1,th[0]);text('MONTHS',L+DW*5+MW*3.5,T+52,72,'#fff',true,600,HEAD);
+ [['FEB','MAR','NOV'],['JUN'],['SEP','DEC'],['APR','JUL'],['JAN','OCT'],['MAY'],['AUG']]
+ .forEach((m,i)=>{const X=L+DW*5+i*MW;box(X,T+H1,MW,H2,th[1]);m.forEach((s,k)=>text(s,X+MW/2,T+H1+75+(k-(m.length-1)/2)*42,36,th[0],true,160,HEAD))});
+ const en=['MON','TUE','WED','THU','FRI','SAT','SUN'];
+ for(let r=0;r<7;r++){const Y=T+H1+H2+r*RH;
+  for(let k=0;k<5;k++){const d=r+1+k*7;box(L+k*DW,Y,DW,RH,th[2]);if(d<=31)text(d,L+k*DW+DW/2,Y+RH/2,42,th[0],true)}
+  for(let i=0;i<7;i++){const w=(r+i)%7,s=w==6,X=L+DW*5+i*MW,col=s?'#c00000':'#000';box(X,Y,MW,RH,s?'#fce4e4':'#fff');text(en[w],X+MW/2,Y+RH/2,44,col,true)}}
+ text('Find the day where the month column meets the date row',C,1660,30,'#555');
+ text('Devdatta Tare, Gadchiroli. 95 95 11 30 76',C,1715,24,'#777');
+}
+function save(blob,ext){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Calendar-2027.'+ext;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+const jpg=()=>new Promise(r=>c.toBlob(r,'image/jpeg',.93));
+// A4 पानावर JPG बसवून साधी PDF (बाहेरील library नाही)
+function pdf(img){
+ const e=new TextEncoder(),parts=[],off=[];let len=0;
+ const add=d=>{if(typeof d=='string')d=e.encode(d);parts.push(d);len+=d.length};
+ const obj=(i,body,stream)=>{off[i]=len;add(i+' 0 obj\n'+body);if(stream){add('\nstream\n');add(stream);add('\nendstream')}add('\nendobj\n')};
+ const draw='q 814 0 0 575.7 14 9.6 cm /I Do Q';
+ add('%PDF-1.4\n');
+ obj(1,'<</Type/Catalog/Pages 2 0 R>>');
+ obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');
+ obj(3,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 842 595]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>');
+ obj(4,'<</Type/XObject/Subtype/Image/Width 2480/Height 1754/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+img.length+'>>',img);
+ obj(5,'<</Length '+draw.length+'>>',draw);
+ const xr=len;add('xref\n0 6\n0000000000 65535 f \n');
+ for(let i=1;i<6;i++)add(String(off[i]).padStart(10,'0')+' 00000 n \n');
+ add('trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n'+xr+'\n%%EOF');
+ return new Blob(parts,{type:'application/pdf'});
+}
+const msg=document.getElementById('msg');
+const bar=document.getElementById('themes');
+Object.entries(THEMES).forEach(([label,t])=>{
+ const b=document.createElement('button');b.type='button';const dot=document.createElement('i');dot.style.background=t[0];b.append(dot,label);
+ b.setAttribute('aria-pressed',t===th);
+ b.onclick=()=>{th=t;const st=document.documentElement.style;st.setProperty('--dark',t[0]);st.setProperty('--bg',t[4]);st.setProperty('--line',t[3]);
+  [...bar.children].forEach(e=>e.setAttribute('aria-pressed',e===b));draw()};
+ bar.appendChild(b)});
+n.addEventListener('input',()=>{j.disabled=p.disabled=!n.value.trim();msg.textContent=n.value.trim()?'Ready to download':'Enter your name to download'});
+j.onclick=async()=>{draw(true);const b=await jpg();draw();save(b,'jpg');msg.textContent='JPG created. Check your downloads.'};
+p.onclick=async()=>{draw(true,true);const b=await jpg();draw();save(pdf(new Uint8Array(await b.arrayBuffer())),'pdf');msg.textContent='PDF created. Check your downloads.'};
+draw();
+const loadFonts=()=>Promise.all(['40px Caladea','bold 40px Caladea','40px Rye'].map(f=>document.fonts.load(f))).then(()=>draw(),()=>draw());
+window.addEventListener('load',loadFonts);
+</script>
+</body>
+</html>
